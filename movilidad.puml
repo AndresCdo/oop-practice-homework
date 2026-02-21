@@ -1,0 +1,148 @@
+@startuml
+title Diagrama de Clases - Sistema de Movilidad Urbana (Bicis/Scooters)
+
+package "Enumeraciones" {
+  enum TipoVehiculo {
+    BICICLETA
+    SCOOTER
+  }
+
+  enum EstadoVehiculo {
+    DISPONIBLE
+    EN_USO
+    EN_MANTENIMIENTO
+  }
+
+  enum TipoMedioPago {
+    TARJETA_CREDITO
+    TARJETA_DEBITO
+    BILLETERA_VIRTUAL
+    EFECTIVO
+  }
+}
+
+package "Inventario" {
+  class Estacion {
+    - codigo: String
+    - ubicacion: String
+    - capacidad: int
+    - vehiculos: List<Vehiculo>
+    + getCodigo(): String
+    + getUbicacion(): String
+    + getCapacidad(): int
+    + getVehiculos(): List<Vehiculo>
+    + agregarVehiculo(vehiculo: Vehiculo): boolean
+    + retirarVehiculo(vehiculo: Vehiculo): boolean
+    + estaLlena(): boolean
+    + getEspaciosDisponibles(): int
+  }
+
+  class Vehiculo {
+    - id: String
+    - tipo: TipoVehiculo
+    - estado: EstadoVehiculo
+    - nivelBateria: int
+    - estacionActual: Estacion
+    + getId(): String
+    + getTipo(): TipoVehiculo
+    + getEstado(): EstadoVehiculo
+    + setEstado(estado: EstadoVehiculo): void
+    + getNivelBateria(): int
+    + setNivelBateria(nivel: int): void
+    + getEstacionActual(): Estacion
+    + setEstacionActual(estacion: Estacion): void
+    + estaDisponible(): boolean
+    + enviarAMantenimiento(): void
+    + sacarDeMantenimiento(): void
+  }
+}
+
+package "Operacion" {
+  class Usuario {
+    - id: String
+    - nombre: String
+    - medioPago: TipoMedioPago
+    + getId(): String
+    + getNombre(): String
+    + getMedioPago(): TipoMedioPago
+    + setMedioPago(medioPago: TipoMedioPago): void
+  }
+
+  class Alquiler {
+    - id: String
+    - fechaInicio: LocalDateTime
+    - fechaFin: LocalDateTime
+    - estacionOrigen: Estacion
+    - estacionDestino: Estacion
+    - costoTotal: double
+    - activo: boolean
+    + getId(): String
+    + getFechaInicio(): LocalDateTime
+    + getFechaFin(): LocalDateTime
+    + setFechaFin(fechaFin: LocalDateTime): void
+    + getEstacionOrigen(): Estacion
+    + getEstacionDestino(): Estacion
+    + setEstacionDestino(estacion: Estacion): void
+    + getCostoTotal(): double
+    + setCostoTotal(costo: double): void
+    + estaActivo(): boolean
+    + finalizar(): void
+    + calcularDuracionMinutos(): long
+  }
+}
+
+package "Tarificacion" {
+  class CalculadoraCosto {
+    - TARIFA_POR_MINUTO: double = 0.10
+    - PENALIZACION_BATERIA_BAJA: double = 1.50
+    - PENALIZACION_FUERA_HORARIO: double = 2.00
+    - UMBRAL_BATERIA_BAJA: int = 20
+    + calcularCosto(alquiler: Alquiler, vehiculo: Vehiculo): double
+    + aplicarPenalizacionBateriaBaja(costoBase: double, nivelBateria: int): double
+    + aplicarPenalizacionFueraHorario(costoBase: double, horaDevolucion: int): double
+  }
+}
+
+package "Servicios" {
+  class InventarioService {
+    - estaciones: Map<String, Estacion>
+    - vehiculos: Map<String, Vehiculo>
+    + agregarEstacion(estacion: Estacion): void
+    + agregarVehiculo(vehiculo: Vehiculo, estacion: Estacion): boolean
+    + buscarEstacionPorCodigo(codigo: String): Estacion
+    + buscarVehiculoPorId(id: String): Vehiculo
+    + getVehiculosDisponiblesEnEstacion(estacion: Estacion): List<Vehiculo>
+    + moverVehiculo(vehiculo: Vehiculo, estacionDestino: Estacion): boolean
+  }
+
+  class OperacionService {
+    - alquileres: Map<String, Alquiler>
+    - usuarios: Map<String, Usuario>
+    + registrarUsuario(usuario: Usuario): void
+    + iniciarAlquiler(usuario: Usuario, vehiculo: Vehiculo, estacionOrigen: Estacion): Alquiler
+    + finalizarAlquiler(alquiler: Alquiler, estacionDestino: Estacion): double
+    + getAlquileresActivosPorUsuario(usuario: Usuario): List<Alquiler>
+    + getAlquileresPorUsuario(usuario: Usuario): List<Alquiler>
+  }
+}
+
+' Relaciones entre clases principales
+Estacion "1" o-- "0..*" Vehiculo : contiene
+Alquiler "1" --> "1" Vehiculo : alquila
+Alquiler "1" --> "1" Usuario : realizado por
+Alquiler "1" --> "1" Estacion : origen
+Alquiler "1" --> "0..1" Estacion : destino
+
+' Relaciones de servicios
+InventarioService "1" --> "0..*" Estacion : gestiona
+InventarioService "1" --> "0..*" Vehiculo : gestiona
+OperacionService "1" --> "0..*" Alquiler : gestiona
+OperacionService "1" --> "0..*" Usuario : gestiona
+CalculadoraCosto "1" --> "0..*" Alquiler : calcula
+
+note top of Estacion: Si una estación está llena, no se puede recibir devoluciones
+note top of Vehiculo: Un vehículo solo puede estar en un alquiler activo a la vez
+note top of Vehiculo: Si está en mantenimiento, no se puede alquilar
+note top of Alquiler: Registra fecha/hora inicio, fecha/hora fin, estaciones y costo
+
+@enduml

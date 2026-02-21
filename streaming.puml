@@ -1,0 +1,103 @@
+@startuml
+title Diagrama de Clases - Plataforma de Streaming Educativo
+
+package "Modelos" {
+  enum Nivel {
+    BASICO
+    INTERMEDIO
+    AVANZADO
+  }
+
+  enum EstadoInscripcion {
+    ACTIVA
+    CANCELADA
+    FINALIZADA
+  }
+
+  class Curso {
+    - titulo: String
+    - descripcion: String
+    - categoria: String
+    - nivel: Nivel
+    + getTitulo(): String
+    + setTitulo(titulo: String): void
+    + getLecciones(): List<Leccion>
+    + agregarLeccion(leccion: Leccion): void
+    + getLeccionPorId(id: String): Leccion
+  }
+
+  class Leccion {
+    - id: String
+    - titulo: String
+    - duracionMinutos: int
+    + getId(): String
+    + getTitulo(): String
+    + getDuracionMinutos(): int
+    + marcarCompletada(usuario: Usuario): void
+  }
+
+  class Usuario {
+    - nombre: String
+    - email: String
+    + getNombre(): String
+    + getEmail(): String
+    + inscribirEnCurso(curso: Curso): Inscripcion
+    + desinscribirDeCurso(curso: Curso): void
+    + getCursosEnProgreso(): List<Curso>
+    + getCursosFinalizados(): List<Curso>
+    + calcularProgreso(curso: Curso): double
+  }
+
+  class Inscripcion {
+    - fecha: Date
+    - estado: EstadoInscripcion
+    - leccionesCompletadas: Set<String>
+    + getFecha(): Date
+    + getEstado(): EstadoInscripcion
+    + setEstado(estado: EstadoInscripcion): void
+    + marcarLeccionCompletada(leccionId: String): void
+    + getProgreso(): double
+    + getLeccionesCompletadas(): Set<String>
+  }
+}
+
+package "Servicios" {
+  class CatalogoService {
+    - cursos: Map<String, Curso>
+    + agregarCurso(curso: Curso): void
+    + buscarCursosPorCategoria(categoria: String): List<Curso>
+    + buscarCursosPorNivel(nivel: Nivel): List<Curso>
+    + getCursoPorId(id: String): Curso
+  }
+
+  class MatriculaService {
+    - inscripciones: Map<String, Inscripcion>
+    + inscribirUsuario(usuario: Usuario, curso: Curso): Inscripcion
+    + desinscribirUsuario(usuario: Usuario, curso: Curso): void
+    + cambiarEstadoInscripcion(inscripcion: Inscripcion, estado: EstadoInscripcion): void
+    + getInscripcionesPorUsuario(usuario: Usuario): List<Inscripcion>
+  }
+
+  class SeguimientoService {
+    + calcularProgresoUsuario(usuario: Usuario, curso: Curso): double
+    + marcarLeccionCompletada(usuario: Usuario, curso: Curso, leccionId: String): void
+    + generarReporteProgreso(usuario: Usuario): Map<Curso, Double>
+    + getEstadisticasUsuario(usuario: Usuario): Map<String, Object>
+  }
+}
+
+' Relaciones
+Curso "1" *-- "1..*" Leccion : contiene
+Usuario "1" *-- "0..*" Inscripcion : tiene
+Inscripcion "1" --> "1" Curso : referencia
+Inscripcion "1" --> "1" Usuario : referencia
+
+CatalogoService "1" --> "0..*" Curso : gestiona
+MatriculaService "1" --> "0..*" Inscripcion : gestiona
+SeguimientoService "1" --> "0..*" Inscripcion : analiza
+
+note top of Curso: Cada curso tiene una lista ordenada de lecciones
+note top of Usuario: Email único por usuario
+note top of Inscripcion: Registra fecha, estado y progreso (lecciones completadas)
+
+@enduml
